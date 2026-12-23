@@ -5,14 +5,15 @@ import React, { useEffect, useState } from 'react'
 
 function Provider({children}: {children: React.ReactNode}) {
     const [userDetail, setUserDetail] = useState<any>();
-    useEffect(()=>{
-       CreateNewUser();
-    },[]) 
     const CreateNewUser = async ()=>{
         const result = await axios.post('/api/users');
         console.log(result.data);
         setUserDetail(result.data);
      }
+    useEffect(()=>{
+       CreateNewUser();
+    },[]) 
+    
   return (
     <UserDetailContext.Provider value={{userDetail, setUserDetail}}>
         <div>{children}</div>

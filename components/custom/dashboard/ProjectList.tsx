@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Folder } from 'lucide-react';
 import Image from 'next/image';
 import React, { useState } from 'react'
+import CreateNewBoardDialog from './CreateNewBoardDialog';
 
 function ProjectList() {
     const [projectList, setProjectList] = useState([]);
@@ -12,7 +13,7 @@ function ProjectList() {
                 <Image src="/folder.png" alt="folder" width={90} height={90} />
                 <h2 className='text-2xl font-bold'>No Board Yet</h2>
                 <p className='text-muted-foreground'> Create your first board to start brainstorming , Planning!</p>
-                <Button>+ Create New Project</Button>
+                <CreateNewBoardDialog/>
          </div>) : (<div></div>)
 }
     </div >
