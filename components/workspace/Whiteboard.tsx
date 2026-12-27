@@ -20,8 +20,11 @@ import {
     Eraser,
     Image,
     Text,
+    Sparkle,
 } from "lucide-react";
 import FloatingProperties from './FloatingProperties';
+import { Button } from '@/components/ui/button';
+import AIFloatingSidebar from './AIFloatingSidebar';
 
 const tools = [
     { name: "selection", icon: MousePointer2, color: "text-blue-600" },
@@ -37,7 +40,11 @@ const tools = [
     { name: "image", icon: Image, color: "text-teal-600" }
 ];
 
-function Whiteboard() {
+type Props = {
+    onApiReady: (api: ExcalidrawImperativeAPI) => void
+}
+
+function Whiteboard({ onApiReady }: Props) {
     const [excalidrawAPI, setExcalidrawAPI] = useState<ExcalidrawImperativeAPI | null>(null);
     const saveTimeRef = useRef<any>(null);
     const { projectid } = useParams();
@@ -45,6 +52,7 @@ function Whiteboard() {
     const [activeTool, setactiveTool] = useState("selection");
     const [selectedElement, setSelectedElement] = useState<any>(null);
     const [canvasState, setCanvasState] = useState<any>(null);
+    const [showAiSidebar, setshowAiSidebar] = useState(false);
     const handleCanvasChange = (
         elements: readonly any[],
         appState: any,
@@ -203,21 +211,21 @@ function Whiteboard() {
 
         if (type == "front") {
             excalidrawAPI.updateScene({
-               elements :[
-                 //@ts-ignore
-                ...remaningElements , 
-                 selected
-               ]
+                elements: [
+                    //@ts-ignore
+                    ...remaningElements,
+                    selected
+                ]
             });
         }
-        else{
+        else {
             excalidrawAPI.updateScene({
-               elements :[
-                 selected , 
-                 //@ts-ignore
-                ...remaningElements 
-                
-               ]
+                elements: [
+                    selected,
+                    //@ts-ignore
+                    ...remaningElements
+
+                ]
             });
 
         }
@@ -230,7 +238,10 @@ function Whiteboard() {
     return (
         <div style={{ height: "90vh" }}>
             <Excalidraw
-                excalidrawAPI={(api) => setExcalidrawAPI(api)}
+                excalidrawAPI={(api) => {
+                    setExcalidrawAPI(api);
+                    onApiReady(api);
+                }}
                 onChange={handleCanvasChange}
             />
 
@@ -252,6 +263,18 @@ function Whiteboard() {
                 })}
             </div>
             <FloatingProperties selectedElement={selectedElement} position={floatingPosition} onPropertyChange={(property, value) => handlePropertyChange(property, value)} onDelete={() => handleDeleteElement()} onDuplicate={() => handleonDuplicate()} onBringToFront={() => handleBringFrontBack('front')} onSendToBack={() => handleBringFrontBack('back')} />
+            <div className='absolute right-15 bottom-5 z-50'>
+                <Button size={'lg'} onClick={() => setshowAiSidebar(!showAiSidebar)}>
+                    <Sparkle /> AI
+                </Button>
+            </div>
+
+            {showAiSidebar && (
+                <AIFloatingSidebar
+                    excalidrawApi={excalidrawAPI}
+                    onClose={() => setshowAiSidebar(false)}
+                />
+            )}
         </div>
     );
 }
