@@ -1,14 +1,14 @@
 "use client";
-import { Folder, Trash2 } from 'lucide-react';
+import { Folder, Loader2, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import React, { useEffect, useState } from 'react'
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import CreateNewBoardDialog from './CreateNewBoardDialog';
+import CardLoader from './CardLoader';
 import axios from 'axios';
 import moment from 'moment';
 import Link from 'next/link';
 import { toast } from '@/components/ui/toast';
-import { useRouter } from 'next/navigation';
 
 const font = Plus_Jakarta_Sans({ subsets: ['latin'] });
 
@@ -23,34 +23,38 @@ type Project = {
 
 function ProjectList() {
     const [projectList, setProjectList] = useState<Project[]>([]);
-    const router = useRouter();
+    const [loading, setLoading] = useState(true);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
+
     useEffect(() => {
         getprojectlist();
     }, [])
 
     const getprojectlist = async () => {
-        setProjectList([]);
         try {
             const result = await axios.get('/api/projects');
-            console.log(result.data);
             setProjectList(result.data);
         } catch (err: any) {
             console.log('failed:', err.response?.status, err.response?.data);
+        } finally {
+            setLoading(false);
         }
     }
 
     const deleteProject = async (projectId: string) => {
-        const result = await axios.delete('/api/projects', {
-            data: {
-                projectId: projectId
-            }
-        });
-        toast.add({
-            type: "success",
-            title: "Move project to Archived!"
-        });
-        getprojectlist();
+        setDeletingId(projectId);
+        try {
+            await axios.delete('/api/projects', { data: { projectId } });
+            await getprojectlist();
+            toast.add({ type: "success", title: "Move project to Archived!" });
+        } catch {
+            toast.add({ type: "error", title: "Could not archive project" });
+        } finally {
+            setDeletingId(null);
+        }
     }
+
+    if (loading) return <Loader2 className='mx-auto mt-16 size-8 animate-spin text-blue-600' />;
 
     return (
         <div className={font.className}>
@@ -72,13 +76,13 @@ function ProjectList() {
 
                 <div className='mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
                     {projectList.map((project: Project) => (
-
-                        <div key={project.projectId} className='group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-xl hover:shadow-violet-500/10'>
-                            <div onClick={()=>router.push('/workspace/' + project.projectId)} className='grid aspect-[16/10] place-items-center overflow-hidden bg-gradient-to-br from-slate-50 to-violet-50/60 cursor-pointer'>
+                        <div key={project.projectId} className='group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-xl hover:shadow-violet-500/10'>
+                            {deletingId === project.projectId && <CardLoader label='Archiving…' />}
+                            <Link href={'/workspace/' + project.projectId} className='grid aspect-[16/10] place-items-center overflow-hidden bg-gradient-to-br from-slate-50 to-violet-50/60'>
                                 {project.previewImage
                                     ? <Image src={project.previewImage} alt={project.projectName} width={400} height={250} unoptimized className='size-full object-contain p-3 transition duration-300 group-hover:scale-105' />
                                     : <Folder className='size-12 text-violet-300' />}
-                            </div>
+                            </Link>
                             <div className='flex items-end justify-between gap-3 border-t border-slate-100 p-4'>
                                 <div className='min-w-0'>
                                     <h3 className='truncate text-base font-bold tracking-tight text-slate-900'>{project.projectName}</h3>
@@ -86,19 +90,15 @@ function ProjectList() {
                                         {project.updatedAt ? 'Updated ' + moment(project.updatedAt).fromNow() : 'Not saved yet'}
                                     </p>
                                 </div>
-                                <button type='button' onClick={(e) => {
-                                    e.stopPropagation();
-                                    deleteProject(project.projectId)
-                                }} aria-label={`Delete ${project.projectName}`} title='Delete board'
-                                    className='shrink-0 cursor-pointer rounded-xl border border-slate-200 p-2 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600'>
+                                <button type='button' disabled={deletingId !== null} onClick={() => deleteProject(project.projectId)} aria-label={`Archive ${project.projectName}`} title='Archive board'
+                                    className='shrink-0 cursor-pointer rounded-xl border border-slate-200 p-2 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50'>
                                     <Trash2 className='size-4' />
                                 </button>
                             </div>
                         </div>
                     ))}
                 </div>
-            </div>)
-            }
+            </div>)}
         </div>
     )
 }
