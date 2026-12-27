@@ -10,21 +10,22 @@ const font = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['500', '600', '700
 
 type Props = {
     selectedTab: any , 
-    onExport : any
+    onExport : any , 
+    projectName  :string
 }
 
 const tabStyle = 'h-full cursor-pointer rounded-xl px-5 text-sm font-semibold text-slate-500 transition hover:text-slate-800 data-active:bg-white data-active:text-slate-900 data-active:shadow-md data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-md'
 
 const glassButton = 'h-9 cursor-pointer gap-2 rounded-xl border border-white bg-white/70 px-4 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/10 backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white hover:text-slate-900 hover:shadow-md'
 
-function WorkspaceHeader({ selectedTab  ,onExport}: Props) {
+function WorkspaceHeader({ selectedTab  ,onExport , projectName}: Props) {
     return (
         <header className={`${font.className} flex items-center justify-between border-b border-slate-200/80 bg-gradient-to-b from-white/90 to-slate-100/80 px-4 py-2.5 backdrop-blur-2xl`}>
             <div className='flex items-center gap-3'>
                 <div className='grid size-10 place-items-center rounded-2xl border border-white bg-white/80 shadow-md ring-1 ring-slate-900/5'>
                     <Image src="/logo.svg" alt='logo' width={26} height={26} />
                 </div>
-                <h2 className='text-base font-extrabold tracking-tight text-slate-900'>Workspace name</h2>
+                <h2 className='text-base font-extrabold tracking-tight text-slate-900'>{projectName}</h2>
             </div>
 
             <Tabs defaultValue="Whiteboard" onValueChange={(value) => selectedTab(value)}>

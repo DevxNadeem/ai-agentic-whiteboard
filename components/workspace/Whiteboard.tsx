@@ -80,11 +80,11 @@ function Whiteboard({ onApiReady }: Props) {
         }
 
         saveTimeRef.current = setTimeout(() => {
-            // saveCanvasChanges(elements, appState, files);
-            // toast.add({
-            //     title: "Changes Saved!",
-            //     type: "success"
-            // });
+            saveCanvasChanges(elements, appState, files);
+            toast.add({
+                title: "Changes Saved!",
+                type: "success"
+            });
         }, 10000);
     };
 
