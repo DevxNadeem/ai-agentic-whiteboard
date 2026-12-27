@@ -1,6 +1,5 @@
-import { db, projects, WhiteboardData } from "@/db";
+import { db, projects, users, WhiteboardData } from "@/db";
 import { currentUser } from "@clerk/nextjs/server";
-import { error } from "console";
 import { and, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -10,14 +9,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Project Name and Project Id are required' }, { status: 400 });
   }
   const user = await currentUser();
-  if (!user?.primaryEmailAddress?.emailAddress) {
-    return NextResponse.json({ error: "Unauthorized user" })
+  const email = user?.primaryEmailAddress?.emailAddress;
+  if (!email) {
+    return NextResponse.json({ error: "Unauthorized user" }, { status: 401 });
+  }
+  const userCredits = await db.select().from(users).where(eq(users.email, email));
+  const credits = userCredits[0]?.credits ?? 0;
+  console.log('credits row:', userCredits[0]);
+  if (credits <= 0) {
+    return NextResponse.json({ error: "Insufficient credits!" }, { status: 403 });
   }
   const result = await db.insert(projects).values({
     projectId: projectId,
-    projectName: projectName ?? '',
-    userEmail: user?.primaryEmailAddress?.emailAddress ?? ''
+    projectName: projectName,
+    userEmail: email
   }).returning();
+
+  await db.update(users)
+    .set({ credits: credits - 1 })
+    .where(eq(users.email, email));
 
   return NextResponse.json(result[0]);
 }
@@ -25,6 +35,7 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
   const projectId = searchParams.get('projectId');
+  const archived = searchParams.get('archived') === 'true';
   const user = await currentUser();
 
   if (!projectId && user) {
@@ -39,7 +50,7 @@ export async function GET(req: NextRequest) {
     }).from(projects)
       .leftJoin(WhiteboardData, eq(projects.projectId, WhiteboardData.projectId))
       .where(
-        and(eq(projects.userEmail, user?.primaryEmailAddress?.emailAddress ?? ''), eq(projects.isDeleted, false))
+        and(eq(projects.userEmail, user?.primaryEmailAddress?.emailAddress ?? ''), eq(projects.isDeleted, archived))
       );
     return NextResponse.json(projectList);
   }
@@ -52,7 +63,7 @@ export async function GET(req: NextRequest) {
     .from(projects)
     .where(
       and(
-        eq(projects.projectId, projectId), // fixed
+        eq(projects.projectId, projectId),
         eq(projects.userEmail, user?.primaryEmailAddress?.emailAddress!)
       )
     );
@@ -64,11 +75,46 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ ...result[0], projectName: userProject[0].projectName });
 }
 
+// find the project only if it belongs to the signed-in user
+async function ownedProject(projectId: string) {
+  const user = await currentUser();
+  const email = user?.primaryEmailAddress?.emailAddress;
+  if (!email || !projectId) return null;
 
-export async function DELETE(req: NextRequest) {
+  const rows = await db.select().from(projects)
+    .where(and(eq(projects.projectId, projectId), eq(projects.userEmail, email)));
+  return rows[0] ?? null;
+}
+
+// RESTORE
+export async function PATCH(req: NextRequest) {
   const { projectId } = await req.json();
-  const result = await  db.update(projects).set({
-    isDeleted: true
-  }).where(eq(projects.projectId, projectId));
-  return NextResponse.json({ msg: "Deleted" })
+  if (!await ownedProject(projectId)) {
+    return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+  }
+
+  await db.update(projects).set({ isDeleted: false }).where(eq(projects.projectId, projectId));
+  return NextResponse.json({ success: true });
+}
+
+// ARCHIVE, or PERMANENT DELETE when permanent is true
+export async function DELETE(req: NextRequest) {
+  const { projectId, permanent } = await req.json();
+  const project = await ownedProject(projectId);
+  if (!project) {
+    return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+  }
+
+  if (!permanent) {
+    await db.update(projects).set({ isDeleted: true }).where(eq(projects.projectId, projectId));
+  } else {
+    if (!project.isDeleted) {
+      return NextResponse.json({ error: 'Archive it first' }, { status: 400 });
+    }
+    // whiteboard row first, because it references the project
+    await db.delete(WhiteboardData).where(eq(WhiteboardData.projectId, projectId));
+    await db.delete(projects).where(eq(projects.projectId, projectId));
+  }
+
+  return NextResponse.json({ success: true });
 }

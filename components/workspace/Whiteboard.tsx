@@ -96,6 +96,7 @@ function Whiteboard({ onApiReady }: Props) {
         files: any
     ) => {
           const base64ImagePreview = await generatePreviewBase64();
+          
         const result = await axios.post('/api/whiteboard', {
             elements: elements,
             appState: appState,
