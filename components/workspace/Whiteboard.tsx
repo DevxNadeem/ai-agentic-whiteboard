@@ -1,4 +1,3 @@
-
 "use client"
 import React, { useRef, useState } from 'react'
 import { Excalidraw, exportToBlob } from "@excalidraw/excalidraw";
@@ -25,6 +24,7 @@ import {
 import FloatingProperties from './FloatingProperties';
 import { Button } from '@/components/ui/button';
 import AIFloatingSidebar from './AIFloatingSidebar';
+import CanvasExtras from './CanvasExtras';
 
 const tools = [
     { name: "selection", icon: MousePointer2, color: "text-blue-600" },
@@ -310,6 +310,7 @@ function Whiteboard({ onApiReady }: Props) {
                 })}
             </div>
             <FloatingProperties selectedElement={selectedElement} position={floatingPosition} onPropertyChange={(property, value) => handlePropertyChange(property, value)} onDelete={() => handleDeleteElement()} onDuplicate={() => handleonDuplicate()} onBringToFront={() => handleBringFrontBack('front')} onSendToBack={() => handleBringFrontBack('back')} />
+            {excalidrawAPI && <CanvasExtras api={excalidrawAPI} />}
             <div className='absolute right-15 bottom-5 z-50'>
                 <Button size={'lg'} onClick={() => setshowAiSidebar(!showAiSidebar)}>
                     <Sparkle /> AI
